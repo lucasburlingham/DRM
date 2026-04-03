@@ -3,20 +3,30 @@ interface RateLimitEntry {
   resetAt: number;
 }
 
+// Module-level singleton store and cleanup guard
 const store = new Map<string, RateLimitEntry>();
+let cleanupStarted = false;
 
-setInterval(() => {
-  const now = Date.now();
-  store.forEach((entry, key) => {
-    if (entry.resetAt < now) store.delete(key);
-  });
-}, 60_000);
+function ensureCleanup() {
+  if (cleanupStarted) return;
+  cleanupStarted = true;
+  const interval = setInterval(() => {
+    const now = Date.now();
+    store.forEach((entry, key) => {
+      if (entry.resetAt < now) store.delete(key);
+    });
+  }, 60_000);
+  // Prevent the interval from blocking process exit
+  if (interval.unref) interval.unref();
+}
 
 export function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number
 ): { allowed: boolean; remaining: number; resetAt: number } {
+  ensureCleanup();
+
   const now = Date.now();
   const entry = store.get(key);
 

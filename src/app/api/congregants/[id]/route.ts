@@ -4,11 +4,12 @@ import { getSessionFromRequest } from '@/lib/auth';
 import { decryptDek, decryptField, encryptField } from '@/lib/crypto';
 import { logAudit } from '@/lib/audit';
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(req);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const congregant = await db.congregant.findUnique({ where: { id: params.id } });
+  const { id } = await params;
+  const congregant = await db.congregant.findUnique({ where: { id } });
   if (!congregant) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const dek = decryptDek(congregant.encryptedDek);
@@ -40,19 +41,20 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   return NextResponse.json(result);
 }
 
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(req);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (session.role === 'VIEW_ONLY') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const congregant = await db.congregant.findUnique({ where: { id: params.id } });
+  const { id } = await params;
+  const congregant = await db.congregant.findUnique({ where: { id } });
   if (!congregant) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const body = await req.json().catch(() => ({}));
   const dek = decryptDek(congregant.encryptedDek);
 
   await db.congregant.update({
-    where: { id: params.id },
+    where: { id },
     data: {
       firstName: body.firstName,
       lastName: body.lastName,
@@ -73,21 +75,22 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     },
   });
 
-  await logAudit(session.userId, 'CONGREGANT_UPDATED', params.id);
+  await logAudit(session.userId, 'CONGREGANT_UPDATED', id);
 
   return NextResponse.json({ success: true });
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(req);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (session.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const congregant = await db.congregant.findUnique({ where: { id: params.id } });
+  const { id } = await params;
+  const congregant = await db.congregant.findUnique({ where: { id } });
   if (!congregant) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  await logAudit(session.userId, 'CONGREGANT_DELETED', params.id, `Deleted: ${congregant.firstName} ${congregant.lastName}`);
-  await db.congregant.delete({ where: { id: params.id } });
+  await logAudit(session.userId, 'CONGREGANT_DELETED', id, `Deleted: ${congregant.firstName} ${congregant.lastName}`);
+  await db.congregant.delete({ where: { id } });
 
   return NextResponse.json({ success: true });
 }

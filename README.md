@@ -47,14 +47,15 @@ The app will be available at `http://localhost:3000`.
 
 ### First User
 
-Since there is no registration flow, the first admin user must be seeded directly into the database:
+Since there is no self-registration flow, the first admin user must be seeded using the included seed script:
 
-```sql
-INSERT INTO "User" (id, email, role, active, "createdAt", "updatedAt")
-VALUES (gen_random_uuid(), 'admin@example.com', 'ADMIN', true, now(), now());
+```bash
+SEED_ADMIN_EMAIL=admin@example.com npx prisma db seed
+# or via SMS login:
+SEED_ADMIN_PHONE=+1234567890 npx prisma db seed
 ```
 
-Then request a magic link at `http://localhost:3000/login`.
+Then visit `http://localhost:3000/login` and request a magic link for that address.
 
 ## Local Development
 
