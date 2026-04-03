@@ -1,6 +1,6 @@
 # DRM — Deacon Records Manager
 
-A secure Next.js 14 web application for church deacons to manage sensitive life facts about elderly congregants.
+A secure Next.js 15 web application for church deacons to manage sensitive life facts about elderly congregants.
 
 ## Features
 
@@ -17,7 +17,7 @@ A secure Next.js 14 web application for church deacons to manage sensitive life 
 
 | Layer | Choice |
 |---|---|
-| Framework | Next.js 14 (App Router) |
+| Framework | Next.js 15 (App Router) |
 | Language | TypeScript 5 |
 | Database | PostgreSQL 16 via Prisma ORM |
 | Styling | Tailwind CSS 3 |
