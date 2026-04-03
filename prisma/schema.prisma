@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DEACON
+  VIEW_ONLY
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String?  @unique
+  phone       String?  @unique
+  role        Role     @default(VIEW_ONLY)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  magicLinks  MagicLink[]
+  auditLogs   AuditLog[]
+  invites     Invite[]    @relation("InvitedBy")
+}
+
+model MagicLink {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  used       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([tokenHash])
+}
+
+model Invite {
+  id          String   @id @default(cuid())
+  email       String?
+  phone       String?
+  role        Role     @default(VIEW_ONLY)
+  tokenHash   String   @unique
+  expiresAt   DateTime
+  used        Boolean  @default(false)
+  invitedById String
+  invitedBy   User     @relation("InvitedBy", fields: [invitedById], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model Congregant {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  firstName         String
+  lastName          String
+  preferredName     String?
+  dateOfBirth       DateTime?
+  address           String?
+  phone             String?
+  altPhone          String?
+  email             String?
+  preferredContact  String?
+  memberStatus      String?
+
+  encryptedDek            String
+
+  nextOfKinEncrypted      String?
+  willLegalEncrypted      String?
+  technologyEncrypted     String?
+  homeSafetyEncrypted     String?
+  churchCareEncrypted     String?
+  notesEncrypted          String?
+
+  auditLogs AuditLog[]
+}
+
+model AuditLog {
+  id           String     @id @default(cuid())
+  actorId      String
+  actor        User       @relation(fields: [actorId], references: [id])
+  action       String
+  congregantId String?
+  congregant   Congregant? @relation(fields: [congregantId], references: [id])
+  details      String?
+  createdAt    DateTime   @default(now())
+}
